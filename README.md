@@ -1,27 +1,45 @@
-# Eve V 2017 · OpenCore 1.0.8
+# Eve V 2017 · macOS Tahoe · OpenCore 1.0.8
 
-适用于初代 Eve V，Intel Core m3-7Y30、HD Graphics 615、8 GB 内存、128 GB SSD，内屏为 2880 × 1920。其他处理器、面板或网卡版本需要单独核对。
+[浏览 EFI](./EFI/) · [查看 config.plist](./EFI/OC/config.plist) · [下载整个仓库](https://github.com/widmonstertony/Eve-V-2017-Hackintosh/archive/refs/heads/main.zip) · [文件校验值](./SHA256SUMS)
 
-**[下载 EFI 测试包](./Eve-V-2017-OC-1.0.8.zip)** · [查看配置](./config.plist)
+适用于初代 Eve V 的 Core m3-7Y30、Intel HD Graphics 615、8 GB 内存、128 GB SSD 版本。开发机系统为 macOS Tahoe 26.7.4（25G429），内屏为 2880 × 1920。其他批次的面板、触控和无线模块需要另行核对。
 
-原机在 macOS Tahoe 26.7.4（25G429）下识别 Metal 3，内屏 60 Hz，逻辑分辨率 1440 × 960。可观察到 IntelAccelerator、X86PlatformPlugin 和电池状态。此处记录的是原机运行状态。新版通过静态检查，尚未实机重启验证。
+**当前状态**　这版已通过同版 ocvalidate 和文件完整性检查。蓝牙初始化与键盘盖启动稳定性仍待冷启动验证。公开配置清除了机器标识，使用前必须自行填写。
 
-## 改动
+## 本次修订
 
-- OpenCore、OpenRuntime、OpenCanopy 和 U 盘入口均采用 [OpenCore 1.0.8 RELEASE](https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.8)。关闭启动调试日志，移除调试启动参数，选择器等待时间由 10 秒调至 5 秒。此项影响引导阶段，暂无桌面性能提升的实测结果。
-- 保留原机 SSDT-EVE、USBMap、内屏 EDID、核显参数和 `revpatch=sbvmm`。保留原配置中的 `SecureBootModel=Disabled`，SIP 配置为零。
-- 已移除未启用的 SimpleHDA、PS/2 和蓝牙驱动。内置音频和蓝牙不在本包支持范围内。Wi-Fi、触控、休眠唤醒与外接显示仍需逐项测试。
-- 已清除机器标识。压缩包不含 Windows 引导文件、启动日志或 NVRAM 备份。
+| 项目 | 改动与测试重点 |
+| --- | --- |
+| Intel 蓝牙 | 针对 USB `8087:0A2B`，使用 [lshbluesky 社区版 IntelBluetoothFirmware 与 IntelBTPatcher 2.5.4](https://github.com/lshbluesky/IntelBluetoothFirmware/releases/tag/v2.5.4)，并启用 [BlueToolFixup 2.7.2](https://github.com/acidanthera/BrcmPatchRAM)。保留内部 USB 端口和蓝牙 NVRAM 初始化数据。 |
+| 原装键盘盖 | 针对 `IOHIDDevice::didTerminate` 崩溃，限制 VoodooI2CHID 的多点触控、精密触控板、触控笔、触屏四类驱动只匹配 I²C 接口。USB 键盘盖交给系统 HID 驱动，需检查基本指针、按键与多指手势。 |
+| 内屏触控 | 开发机上的触屏走 I²C。OpenCore 的 PlistPath 指向 [Eve-I2C.plist](./EFI/OC/Kexts/VoodooI2CHID.kext/Contents/Eve-I2C.plist)。原 Info.plist 和可执行文件保留。更新 kext 或重新生成配置时，请核对该路径。 |
+| 引导与诊断 | 保留 RELEASE 版 OpenCore、OpenRuntime 和 OpenCanopy。启用 keepsyms=1、ApplePanic，常规启动日志保持关闭。公开测试包将 LauncherOption 设为 Disabled，避免改动固件启动顺序。 |
 
-## 首次试启动
+集成核显、内屏、触控、Wi-Fi 和电池状态曾在原配置下识别。内置音频没有随包启用。不要据此假定休眠、热插拔、外接显示或所有蓝牙设备均可用。
 
-1. 保留现有 EFI 备份和可用启动盘。解压后，在解压目录执行 `shasum -a 256 -c SHA256SUMS`。请在改配置前完成校验。
-2. 编辑 `EFI/OC/config.plist` 的 `PlatformInfo → Generic`，按 [SMBIOS 指南](https://dortania.github.io/OpenCore-Install-Guide/extras/smbios-support.html) 填写自己的 `SystemSerialNumber`、`MLB`、`SystemUUID` 和 6 字节 `ROM`。保留 `MacBookPro16,2`，USBMap 与其匹配。请勿上传填好标识的文件。
-3. 用同版 `ocvalidate` 检查改好的配置。将整个 `EFI` 目录放到空白 FAT32 测试 U 盘的根目录，确认有 `EFI/BOOT/BOOTx64.efi`。从固件的一次性启动菜单选择该 U 盘。
-4. 核对内屏、亮度、触控、Wi-Fi、电池、USB 和睡眠唤醒。若失败，移除 U 盘，选择原有启动项。双系统请保留内置盘的 `EFI/Microsoft` 和原来的 `EFI/Boot`，不要用本包覆盖整个内置 EFI。
+## 使用前
 
-## 组件
+1. 备份现有 EFI 和可用的启动项。下载并解压仓库，在包含 `SHA256SUMS` 的目录执行 `shasum -a 256 -c SHA256SUMS`。校验应在修改配置前完成。
+2. 编辑 `EFI/OC/config.plist` 的 `PlatformInfo → Generic`，按 [SMBIOS 指南](https://dortania.github.io/OpenCore-Install-Guide/extras/smbios-support.html) 填写本机的 `SystemSerialNumber`、`MLB`、`SystemUUID` 和 6 字节 `ROM`。USBMap 匹配 `MacBookPro16,2`。不要把填写后的配置、日志、NVRAM 或崩溃报告提交到公开仓库。
+3. 用 [OpenCore 1.0.8](https://github.com/acidanthera/OpenCorePkg/releases/tag/1.0.8) 附带的 ocvalidate 校验配置。将整个 `EFI` 文件夹复制到独立 FAT32 测试 U 盘根目录，确认存在 `EFI/BOOT/BOOTx64.efi` 和 `EFI/OC/OpenCore.efi`。从固件一次性启动菜单选择 U 盘。不要覆盖内置盘的 Windows 启动路径。
+4. 完全关机后再开机，首次测试先不接键盘盖或扩展坞。等两分钟，检查系统蓝牙能否打开、发现并连接设备。然后关机，接上原装键盘盖再测试启动，检查触屏、键盘和触控板。最后单独测试扩展坞。
+5. 如启动失败，移除测试盘并从原启动项恢复。不要通过清空 NVRAM、强行开启所有测试驱动或提高 CPU 功耗限制来排查。
 
-[OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) · [OcBinaryData](https://github.com/acidanthera/OcBinaryData) · [Lilu](https://github.com/acidanthera/Lilu) · [WhateverGreen](https://github.com/acidanthera/WhateverGreen) · [VirtualSMC](https://github.com/acidanthera/VirtualSMC) · [RestrictEvents](https://github.com/acidanthera/RestrictEvents) · [NVMeFix](https://github.com/acidanthera/NVMeFix) · [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) · [ECEnabler](https://github.com/1Revenger1/ECEnabler) · [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) · [VoodooI2CHID](https://github.com/VoodooI2C/VoodooI2CHID) · ForbiddenItlwm 0.8.0 · USBMap
+## 检查蓝牙重试
 
-各组件遵循各自的许可条款。
+打开蓝牙后，在终端运行以下命令。间隔 90 秒再运行一次，对比启动次数及退出状态。首次初始化后如果 `runs` 仍每隔约半分钟增长，或日志仍出现 BlueTool 超时，说明问题尚未解决。稳定的计数也需要配合实际配对测试。
+
+```sh
+kmutil showloaded 2>/dev/null | grep -Ei 'IntelBluetoothFirmware|IntelBTPatcher|BlueToolFixup'
+for service in com.apple.bluetoothd com.apple.BlueTool; do
+  echo "$service"
+  launchctl print "system/$service" | grep -E 'runs =|last exit code|pid ='
+done
+/usr/bin/log show --last 2m --style compact --predicate 'process == "BlueTool" AND eventMessage CONTAINS[c] "timed out"'
+```
+
+## 组件与参考
+
+[OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) · [OcBinaryData](https://github.com/acidanthera/OcBinaryData) · [Lilu](https://github.com/acidanthera/Lilu) · [VirtualSMC](https://github.com/acidanthera/VirtualSMC) · [WhateverGreen](https://github.com/acidanthera/WhateverGreen) · [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) · [RestrictEvents](https://github.com/acidanthera/RestrictEvents) · [NVMeFix](https://github.com/acidanthera/NVMeFix) · [ECEnabler](https://github.com/1Revenger1/ECEnabler) · [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) · [VoodooI2CHID](https://github.com/VoodooI2C/VoodooI2CHID) · [IntelBluetoothFirmware](https://openintelwireless.github.io/IntelBluetoothFirmware/FAQ.html) · ForbiddenItlwm 0.8.0 · USBMap
+
+触控匹配策略参考了[同类 Tahoe 设备上的驱动冲突](https://github.com/harshavardhanr05/Dell-Precision-5510-Opencore-Tahoe#touchscreen)。各组件遵循原项目许可。
