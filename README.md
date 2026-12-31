@@ -43,3 +43,10 @@ done
 [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg) · [OcBinaryData](https://github.com/acidanthera/OcBinaryData) · [Lilu](https://github.com/acidanthera/Lilu) · [VirtualSMC](https://github.com/acidanthera/VirtualSMC) · [WhateverGreen](https://github.com/acidanthera/WhateverGreen) · [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) · [RestrictEvents](https://github.com/acidanthera/RestrictEvents) · [NVMeFix](https://github.com/acidanthera/NVMeFix) · [ECEnabler](https://github.com/1Revenger1/ECEnabler) · [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) · [VoodooI2CHID](https://github.com/VoodooI2C/VoodooI2CHID) · [IntelBluetoothFirmware](https://openintelwireless.github.io/IntelBluetoothFirmware/FAQ.html) · ForbiddenItlwm 0.8.0 · USBMap
 
 触控匹配策略参考了[同类 Tahoe 设备上的驱动冲突](https://github.com/harshavardhanr05/Dell-Precision-5510-Opencore-Tahoe#touchscreen)。各组件遵循原项目许可。
+
+
+## Software license
+
+Original configuration, scripts and documentation by widmonstertony may be used, modified and distributed commercially under the [MIT License](LICENSE). Keep the copyright and permission notice in all copies or substantial portions of the software.
+
+Third-party material, including bootloaders, kexts, firmware, drivers, binaries, patches and artwork, remains under its own terms. Keep all upstream notices.
